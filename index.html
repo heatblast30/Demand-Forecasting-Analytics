@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demand Forecasting Analytics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Demand Forecasting Analytics</h1>
+            <p class="subtitle">Multi-Model ML & Statistical Forecasting with Ensemble Capabilities</p>
+        </header>
+
+        <!-- DATABASE MANAGEMENT SECTION -->
+        <section class="card" id="databaseSection">
+            <h2>Database Management</h2>
+            <p class="section-description">Store large datasets in browser database and export filtered data for forecasting</p>
+            
+            <div class="database-controls">
+                <div class="db-action-group">
+                    <h3>Import to Database</h3>
+                    <div class="upload-area" id="dbUploadArea" style="min-height: 100px;">
+                        <input type="file" id="dbFileInput" accept=".csv,.xls,.xlsx" style="display: none;" multiple>
+                        <div class="upload-content">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <p>Upload files to database</p>
+                            <p class="file-types">CSV, XLS, XLSX files (supports multiple files)</p>
+                        </div>
+                    </div>
+                    <button id="importToDbBtn" class="btn-primary" style="margin-top: 10px; display: none;">Import Selected Files</button>
+                    <div id="dbImportStatus" style="margin-top: 10px; display: none;"></div>
+                </div>
+
+                <div class="db-action-group">
+                    <h3>Query & Export</h3>
+                    <div class="filter-group">
+                        <label>
+                            <span>Start Date:</span>
+                            <input type="date" id="dbStartDate">
+                        </label>
+                        <label>
+                            <span>End Date:</span>
+                            <input type="date" id="dbEndDate">
+                        </label>
+                        <label>
+                            <span>SKU (optional):</span>
+                            <input type="text" id="dbSkuFilter" placeholder="Leave empty for all SKUs">
+                        </label>
+                    </div>
+                    <button id="queryDbBtn" class="btn-primary">Query Database</button>
+                    <button id="exportFromDbBtn" class="btn-secondary" style="display: none;">Export to Forecasting Tool</button>
+                    <div id="dbQueryStatus" style="margin-top: 10px; display: none;"></div>
+                </div>
+
+                <div class="db-action-group">
+                    <h3>Database Info</h3>
+                    <div id="dbInfo">
+                        <p><strong>Total Records:</strong> <span id="dbTotalRecords">0</span></p>
+                        <p><strong>Date Range:</strong> <span id="dbDateRange">-</span></p>
+                        <p><strong>Unique SKUs:</strong> <span id="dbUniqueSkus">0</span></p>
+                    </div>
+                    <button id="refreshDbInfoBtn" class="btn-secondary" style="margin-top: 10px;">Refresh Info</button>
+                    <button id="clearDbBtn" class="btn-danger" style="margin-top: 10px;">Clear All Data</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 1: FILE UPLOAD -->
+        <section class="card" id="uploadSection">
+            <h2>Step 1: Upload Data</h2>
+            <div class="upload-area" id="uploadArea" style="cursor: pointer;">
+                <input type="file" id="fileInput" accept=".csv,.xls,.xlsx" style="display: none;">
+                <div class="upload-content" style="pointer-events: none;">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <p>Click to upload or drag and drop</p>
+                    <p class="file-types">CSV, XLS, XLSX files</p>
+                </div>
+            </div>
+            <div id="fileInfo" class="file-info" style="display: none;">
+                <p><strong>File:</strong> <span id="fileName"></span></p>
+                <p><strong>Records:</strong> <span id="recordCount"></span></p>
+                <p><strong>SKUs:</strong> <span id="skuCount"></span></p>
+            </div>
+        </section>
+
+        <!-- STEP 2: FORECAST TYPE SELECTION -->
+        <section class="card" id="forecastTypeSection" style="display: none;">
+            <h2>Step 2: Select Forecast Type</h2>
+            <div class="radio-group">
+                <label class="radio-option">
+                    <input type="radio" name="forecastType" value="sku" checked>
+                    <span>SKU Level Forecast</span>
+                    <small>Detailed analysis for a single SKU</small>
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="forecastType" value="batch">
+                    <span>Batch Level Forecast</span>
+                    <small>Process all SKUs simultaneously</small>
+                </label>
+            </div>
+            <div id="skuSelector" class="sku-selector">
+                <label for="skuDropdown">Select or Enter SKU:</label>
+                <input type="text" id="skuDropdown" list="skuOptions" placeholder="Type to search or enter SKU manually">
+                <datalist id="skuOptions"></datalist>
+            </div>
+        </section>
+
+        <!-- STEP 3: MODEL SELECTION -->
+        <section class="card" id="modelSection" style="display: none;">
+            <h2>Step 3: Select Models & Configure</h2>
+            <div class="models-grid">
+                <label class="model-checkbox">
+                    <input type="checkbox" value="rf" id="model-rf">
+                    <span>Random Forest (ML)</span>
+                </label>
+                <label class="model-checkbox">
+                    <input type="checkbox" value="gbm" id="model-gbm">
+                    <span>Gradient Boosting (ML)</span>
+                </label>
+                <label class="model-checkbox">
+                    <input type="checkbox" value="nn" id="model-nn">
+                    <span>Neural Network (ML)</span>
+                </label>
+                <label class="model-checkbox">
+                    <input type="checkbox" value="seasonality" id="model-seasonality">
+                    <span>Seasonality & Trend</span>
+                </label>
+                <label class="model-checkbox">
+                    <input type="checkbox" value="wma" id="model-wma">
+                    <span>Weighted Moving Average</span>
+                </label>
+                <label class="model-checkbox">
+                    <input type="checkbox" value="prophet" id="model-prophet">
+                    <span>Prophet (Simplified)</span>
+                </label>
+                <label class="model-checkbox">
+                    <input type="checkbox" value="exponential" id="model-exponential">
+                    <span>Exponential Smoothing</span>
+                </label>
+                <label class="model-checkbox">
+                    <input type="checkbox" value="arima" id="model-arima">
+                    <span>ARIMA/SARIMA</span>
+                </label>
+                <label class="model-checkbox">
+                    <input type="checkbox" value="croston" id="model-croston">
+                    <span>Croston's Method</span>
+                </label>
+            </div>
+
+            <!-- WMA Configuration -->
+            <div id="wmaConfig" class="wma-config" style="display: none;">
+                <h3>WMA Configuration</h3>
+                <p style="color: #666; margin-bottom: 15px;">Formula: Forecast(t) = (t-1) × α + (t-2) × β</p>
+                <div class="slider-group">
+                    <label>
+                        Alpha (α) - Weight for previous month (t-1): <span id="alphaValue">0.7</span>
+                        <input type="range" id="alphaSlider" min="0" max="1" step="0.01" value="0.7">
+                    </label>
+                    <label>
+                        Beta (β) - Weight for month before (t-2): <span id="betaValue">0.3</span>
+                        <input type="range" id="betaSlider" min="0" max="1" step="0.01" value="0.3">
+                    </label>
+                    <p class="warning" id="wmaWarning" style="display: none;">Warning: Alpha + Beta should equal 1.0 for best results</p>
+                </div>
+            </div>
+
+            <!-- Forecast Periods -->
+            <div class="periods-input">
+                <label for="forecastPeriods">Forecast Periods (1-24):</label>
+                <input type="number" id="forecastPeriods" min="1" max="24" value="6">
+            </div>
+
+            <button id="calculateBtn" class="btn-primary">CALCULATE FORECASTS</button>
+        </section>
+
+        <!-- STEP 4: LOADING -->
+        <section class="card" id="loadingSection" style="display: none;">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Calculating forecasts...</p>
+            </div>
+        </section>
+
+        <!-- STEP 5: RESULTS -->
+        <section class="card" id="resultsSection" style="display: none;">
+            <div class="results-header">
+                <h2>Forecast Results</h2>
+                <div class="export-buttons">
+                    <button id="exportCSV" class="btn-secondary">Export CSV</button>
+                    <button id="exportExcel" class="btn-secondary">Export Excel</button>
+                </div>
+            </div>
+
+            <!-- Ensemble Card -->
+            <div id="ensembleCard" class="model-card ensemble-card" style="display: none;">
+                <h3>Ensemble Forecast</h3>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">MAPE</span>
+                        <span class="metric-value" id="ensembleMAPE">-</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Accuracy</span>
+                        <span class="metric-value" id="ensembleAccuracy">-</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Models Used</span>
+                        <span class="metric-value" id="ensembleModelsCount">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Cards -->
+            <div id="modelCards" class="model-cards-grid"></div>
+
+            <!-- Comparison Table -->
+            <div class="table-container">
+                <h3>Model Comparison</h3>
+                <table id="comparisonTable">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>MAPE</th>
+                            <th>MAD</th>
+                            <th>MSE</th>
+                            <th>RMSE</th>
+                            <th>Accuracy</th>
+                            <th>Weight</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparisonTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Chart -->
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3>Forecast Visualization</h3>
+                    <div class="chart-controls">
+                        <button id="openChartModalBtn" class="btn-chart-control" title="Open in fullscreen">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                            </svg>
+                            Fullscreen
+                        </button>
+                        <button id="exportChartBtn" class="btn-chart-control" title="Export as image">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            Export
+                        </button>
+                    </div>
+                </div>
+                <canvas id="forecastChart"></canvas>
+            </div>
+        </section>
+    </div>
+
+    <!-- Chart Modal (Fullscreen) -->
+    <div id="chartModal" class="chart-modal" style="display: none;">
+        <div class="chart-modal-content">
+            <div class="chart-modal-header">
+                <h2>Forecast Visualization - Fullscreen</h2>
+                <div class="chart-modal-controls">
+                    <div class="zoom-controls">
+                        <button id="zoomInBtn" class="btn-zoom" title="Zoom In">+</button>
+                        <button id="zoomOutBtn" class="btn-zoom" title="Zoom Out">−</button>
+                        <button id="zoomResetBtn" class="btn-zoom" title="Reset Zoom">⌂</button>
+                        <span id="zoomLevel" class="zoom-level">100%</span>
+                    </div>
+                    <button id="exportChartModalBtn" class="btn-export-modal" title="Export as image">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        Export Image
+                    </button>
+                    <button id="closeChartModalBtn" class="btn-close-modal" title="Close">×</button>
+                </div>
+            </div>
+            <div class="chart-modal-body">
+                <canvas id="forecastChartModal"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
